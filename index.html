@@ -43,7 +43,7 @@ button.active{outline:3px solid var(--pink);background:#fff0f2}
  <section class="world-card">
   <div class="world-head">🏡 Jardim do humano</div>
   <canvas id="world" width="900" height="570" aria-label="Mundo 2D do jogo"></canvas>
-  <div class="tip">Escolha um item e toque no gramado para colocar 🌼</div>
+  <div class="tip">Construa um terrário e coloque o humano lá dentro 🐹</div>
  </section>
  <aside class="panel">
   <section class="card">
@@ -64,14 +64,14 @@ button.active{outline:3px solid var(--pink);background:#fff0f2}
   <section class="card build">
    <h2>🪴 Decorar o jardim</h2>
    <div class="actions">
-    <button data-item="tank"><span class="emoji">🐠</span><span>Aquário</span></button>
+    <button data-item="tank"><span class="emoji">🐹</span><span>Terrário de vidro</span></button>
     <button data-item="plant"><span class="emoji">🪴</span><span>Planta</span></button>
     <button data-item="bed"><span class="emoji">🛏️</span><span>Caminha</span></button>
     <button data-item="ball"><span class="emoji">🏀</span><span>Bola</span></button>
     <button data-item="flower"><span class="emoji">🌼</span><span>Flores</span></button>
     <button id="cancel">↩️ Cancelar</button>
    </div>
-   <p class="note">O humano tem vontade própria: ele passeia, descansa e se aproxima das coisas do jardim. Não existe personagem de jogador aparecendo na tela — você cuida do mundo por aqui.</p>
+   <p class="note">O terrário é uma gaiola de vidro: ao construí-lo, o humano é colocado dentro e passa a passear apenas pelo espaço interno, como um hamster. Não existe personagem de jogador aparecendo na tela — você cuida do mundo por aqui.</p>
   </section>
  </aside>
 </main>
@@ -113,7 +113,8 @@ function drawHuman(x,y,t){
  ellipse(0,-7,3,3,'#fff0d2');
  g.restore();
 }
-function drawTank(x,y){rounded(x-38,y-48,76,56,13,'#75c8dc');rounded(x-33,y-43,66,45,9,'#b9f0ed');g.save();g.beginPath();g.roundRect(x-33,y-43,66,45,9);g.clip();ellipse(x,y-1,37,7,'#65b7d1');ellipse(x-10,y-21,9,5,'#ff9d78');g.beginPath();g.moveTo(x-18,y-21);g.lineTo(x-27,y-28);g.lineTo(x-27,y-14);g.fillStyle='#ff9d78';g.fill();ellipse(x+14,y-29,7,4,'#ffd16f');g.restore();rounded(x-42,y+7,84,7,4,'#e4b77d');}
+function drawTank(x,y){rounded(x-126,y-112,252,190,18,'#74bfd0');rounded(x-118,y-105,236,174,13,'#c9f1ed');rounded(x-112,y+48,224,20,8,'#79c7a0');for(let i=0;i<5;i++)ellipse(x-85+i*42,y+48,4,3,'#f4df9a');rounded(x-132,y+72,264,13,5,'#d5aa79');}
+function drawTankGlass(x,y){g.save();g.strokeStyle='#66b8ca';g.lineWidth=8;g.globalAlpha=.72;g.beginPath();g.roundRect(x-126,y-112,252,190,18);g.stroke();g.globalAlpha=.28;g.fillStyle='#fff';g.fillRect(x-119,y-102,12,164);g.fillRect(x+105,y-102,10,164);g.globalAlpha=.8;g.lineWidth=5;g.beginPath();g.moveTo(x-115,y-83);g.lineTo(x+115,y-83);g.stroke();g.restore();rounded(x-42,y-126,84,20,9,'#fffdf0');g.fillStyle='#5a5668';g.font='900 11px Nunito';g.textAlign='center';g.fillText('TERRÁRIO',x,y-112);}
 function drawItem(o){
  const{x,y,type}=o;ellipse(x,y+16,30,7,'#537f5630');
  if(type==='tank')drawTank(x,y);
@@ -142,9 +143,10 @@ function background(){
 }
 function draw(){
  background();
- items.forEach(drawItem);
- // autonomous human
- drawHuman(human.x,human.y,human.phase);
+ items.filter(o=>o.type!=='tank').forEach(drawItem);
+ const enclosure=items.find(o=>o.type==='tank');if(enclosure)drawTank(enclosure.x,enclosure.y);
+ // O humano passeia dentro do terrário quando ele é construído.
+ drawHuman(human.x,human.y,human.phase);if(enclosure)drawTankGlass(enclosure.x,enclosure.y);
  // subtle name tag
  rounded(human.x-34,human.y-104,68,22,11,'#fffdf0e8');g.fillStyle='#5a5668';g.font='800 12px Nunito';g.textAlign='center';g.fillText('seu humano',human.x,human.y-89);
  if(placing){g.fillStyle='#4b485b';g.font='900 15px Nunito';g.textAlign='center';g.fillText('Toque no jardim para colocar '+({tank:'o aquário',plant:'a planta',bed:'a caminha',ball:'a bola',flower:'as flores'}[placing]),450,35)}
@@ -158,8 +160,9 @@ function frame(now){let dt=Math.min((now-last)/1000,.05);last=now;seconds+=dt;hu
  $('clock').textContent=(Math.floor(seconds/18)%3===0?'MANHÃ':Math.floor(seconds/18)%3===1?'TARDE':'NOITE');
  if(Math.floor(seconds*2)!==Math.floor((seconds-dt)*2)){setStat('hunger',needs.hunger-.16);setStat('love',needs.love-.025);setStat('friend',needs.friend-.018);setStat('fun',needs.fun-.05)}
  if(human.wait>0)human.wait-=dt;else{let dx=human.tx-human.x,dy=human.ty-human.y,d=Math.hypot(dx,dy);if(d<4){human.wait=1.5+Math.random()*3;pickTarget()}else{human.x+=dx/d*Math.min(d,31*dt);human.y+=dy/d*Math.min(d,31*dt)}}
+ const cage=items.find(o=>o.type==='tank');if(cage){human.x=clamp(human.x,cage.x-88,cage.x+88);human.y=clamp(human.y,cage.y-42,cage.y+28);human.tx=clamp(human.tx,cage.x-88,cage.x+88);human.ty=clamp(human.ty,cage.y-42,cage.y+28)}
  draw();requestAnimationFrame(frame)}
-c.addEventListener('pointerdown',e=>{if(!placing)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<350||y>550){say('Escolha um lugar no gramado 🌱');return}items.push({type:placing,x:clamp(x,48,850),y:clamp(y,385,535)});say('Prontinho! O jardim está ficando mais bonito.');placing=null;document.querySelectorAll('[data-item]').forEach(b=>b.classList.remove('active'))});
+c.addEventListener('pointerdown',e=>{if(!placing)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<350||y>550){say('Escolha um lugar no gramado 🌱');return}if(placing==='tank'&&items.some(o=>o.type==='tank')){say('Você já tem um terrário construído!');return}const px=clamp(x,150,750),py=480;items.push({type:placing,x:px,y:py});if(placing==='tank'){human.x=px;human.y=py-12;human.tx=px;human.ty=py-12;human.wait=1;say('O humano entrou no terrário! Agora ele passeia lá dentro como um hamster 🐹')}else say('Prontinho! O jardim está ficando mais bonito.');placing=null;document.querySelectorAll('[data-item]').forEach(b=>b.classList.remove('active'))});
 document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{placing=b.dataset.item;document.querySelectorAll('[data-item]').forEach(x=>x.classList.toggle('active',x===b));say('Agora toque em um espaço livre do jardim.')});
 $('cancel').onclick=()=>{placing=null;document.querySelectorAll('[data-item]').forEach(b=>b.classList.remove('active'));say('Construção cancelada.')};
 $('feed').onclick=()=>{setStat('hunger',needs.hunger+26);setStat('love',needs.love+2);say('Ele adorou o lanchinho! 🍓')};
