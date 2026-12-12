@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a9e5f4">
+<title>Human Garden</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap');
+:root{--ink:#4b485b;--muted:#85839a;--paper:#fffdf8;--pink:#ff9eae;--mint:#9ed9b0;--yellow:#ffcf79;--lilac:#c4b3ef;--shadow:0 8px 0 rgba(91,104,112,.10),0 15px 35px rgba(73,91,104,.10)}
+*{box-sizing:border-box}body{margin:0;background:#eaf8f7;color:var(--ink);font-family:Nunito,system-ui,sans-serif;min-height:100vh}
+.top{max-width:1200px;margin:auto;padding:20px 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:17px;background:#fff;display:grid;place-items:center;font-size:27px;box-shadow:var(--shadow)}h1{font-size:22px;margin:0;font-weight:900;letter-spacing:-.5px}.tag{font-size:12px;color:var(--muted);font-weight:800}
+.day{background:#fff;padding:10px 15px;border-radius:15px;font-size:13px;font-weight:900;box-shadow:0 4px 0 #e1e9e5}
+.shell{max-width:1200px;margin:auto;padding:8px 24px 28px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px}
+.world-card{background:#fff;border:5px solid #fff;border-radius:27px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.world-head{position:absolute;z-index:2;left:18px;top:16px;background:#fffdf0eF;padding:9px 14px;border-radius:14px;font-size:12px;font-weight:900;box-shadow:0 3px 0 #e8dfc9}
+canvas{display:block;width:100%;height:auto;aspect-ratio:900/570;cursor:crosshair}
+.tip{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fffdf0ed;padding:8px 13px;border-radius:14px;font-size:11px;font-weight:800;color:#77748a;box-shadow:0 3px 0 #e8dfc9}
+.panel{display:flex;flex-direction:column;gap:13px}
+.card{background:var(--paper);border-radius:22px;padding:17px;box-shadow:var(--shadow);border:2px solid #fff}
+.card h2{margin:0 0 13px;font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px}
+.mood{display:flex;align-items:center;gap:10px;background:#fff1f2;border-radius:15px;padding:10px;margin-bottom:12px}
+.mood-face{font-size:25px}.mood strong{display:block;font-size:12px}.mood small{color:var(--muted);font-size:10px;font-weight:700}
+.stat{margin:10px 0}.statline{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:5px}.bar{height:12px;background:#eeeaf0;border-radius:20px;padding:2px}.fill{height:100%;border-radius:20px;transition:width .35s}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:800 11px Nunito,sans-serif;color:var(--ink);border:0;border-radius:13px;padding:11px 8px;background:#fff;box-shadow:0 4px 0 #e8e2d8;cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(2px);box-shadow:0 1px 0 #e8e2d8}
+button.active{outline:3px solid var(--pink);background:#fff0f2}
+.build button{display:flex;align-items:center;gap:7px;text-align:left}.emoji{font-size:20px}
+.note{font-size:10px;color:var(--muted);line-height:1.5;font-weight:700;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#4b485b;color:white;padding:12px 18px;border-radius:15px;font-size:12px;font-weight:800;transition:.25s;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:1fr 1fr}.card:first-child{grid-row:span 2}}
+@media(max-width:560px){.top{padding:14px}.shell{padding:5px 12px 20px}.panel{display:flex}.tip{font-size:9px;max-width:90%;overflow:hidden}.world-head{font-size:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><div class="logo">🌱</div><div><h1>Human Garden</h1><div class="tag">um mundinho só de vocês</div></div></div>
+ <div class="day">☀️ DIA <span id="day">1</span> · <span id="clock">MANHÃ</span></div>
+</header>
+<main class="shell">
+ <section class="world-card">
+  <div class="world-head">🏡 Jardim do humano</div>
+  <canvas id="world" width="900" height="570" aria-label="Mundo 2D do jogo"></canvas>
+  <div class="tip">Escolha um item e toque no gramado para colocar 🌼</div>
+ </section>
+ <aside class="panel">
+  <section class="card">
+   <h2>💗 Como ele está?</h2>
+   <div class="mood"><div class="mood-face" id="face">😊</div><div><strong id="moodTitle">Está contente!</strong><small id="moodText">Um dia gostoso para explorar.</small></div></div>
+   <div class="stat"><div class="statline"><span>🍎 Fome</span><span id="hungerN">78%</span></div><div class="bar"><div class="fill" id="hunger" style="width:78%;background:#ffc36f"></div></div></div>
+   <div class="stat"><div class="statline"><span>💞 Carinho</span><span id="loveN">82%</span></div><div class="bar"><div class="fill" id="love" style="width:82%;background:#ff9eae"></div></div></div>
+   <div class="stat"><div class="statline"><span>🫶 Amizade</span><span id="friendN">68%</span></div><div class="bar"><div class="fill" id="friend" style="width:68%;background:#92c9f3"></div></div></div>
+   <div class="stat"><div class="statline"><span>🎨 Diversão</span><span id="funN">75%</span></div><div class="bar"><div class="fill" id="fun" style="width:75%;background:#bca9ef"></div></div></div>
+  </section>
+  <section class="card">
+   <h2>🧺 Cuidar</h2>
+   <div class="actions">
+    <button id="feed">🍓 Dar lanche</button><button id="cuddle">💗 Fazer carinho</button>
+    <button id="play">🪁 Brincar</button><button id="talk">💬 Conversar</button>
+   </div>
+  </section>
+  <section class="card build">
+   <h2>🪴 Decorar o jardim</h2>
+   <div class="actions">
+    <button data-item="tank"><span class="emoji">🐠</span><span>Aquário</span></button>
+    <button data-item="plant"><span class="emoji">🪴</span><span>Planta</span></button>
+    <button data-item="bed"><span class="emoji">🛏️</span><span>Caminha</span></button>
+    <button data-item="ball"><span class="emoji">🏀</span><span>Bola</span></button>
+    <button data-item="flower"><span class="emoji">🌼</span><span>Flores</span></button>
+    <button id="cancel">↩️ Cancelar</button>
+   </div>
+   <p class="note">O humano tem vontade própria: ele passeia, descansa e se aproxima das coisas do jardim. Não existe personagem de jogador aparecendo na tela — você cuida do mundo por aqui.</p>
+  </section>
+ </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+const c=document.getElementById('world'),g=c.getContext('2d'),W=900,H=570;
+const needs={hunger:78,love:82,friend:68,fun:75};
+const human={x:430,y:405,tx:430,ty:405,wait:1.8,phase:0};
+let items=[],placing=null,seconds=0,day=1,last=performance.now(),toastTimer;
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rounded(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function ellipse(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
+function line(x1,y1,x2,y2,col,width=3){g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+function cloud(x,y,s){g.fillStyle='#ffffffd9';g.beginPath();g.arc(x,y,22*s,0,7);g.arc(x+25*s,y-11*s,28*s,0,7);g.arc(x+55*s,y,21*s,0,7);g.fill()}
+function flower(x,y,r=8){line(x,y,x-1,y+17,'#69a96e',3);for(let i=0;i<5;i++){let a=i*Math.PI*2/5;ellipse(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,r*.48,r*.48,'#ffb5c0')}ellipse(x,y,r*.35,r*.35,'#ffd66e')}
+function drawHuman(x,y,t){
+ g.save();g.translate(x,y);let bob=Math.sin(t*5)*2;
+ ellipse(0,27,25,8,'#5c8b6240');
+ // little shoes
+ rounded(-14,10+bob,12,19,6,'#6a6277');rounded(3,10-bob,12,19,6,'#6a6277');
+ // legs
+ line(-8,8,-8,22,'#e8b18f',7);line(8,8,8,22,'#e8b18f',7);
+ // arms behind
+ line(-16,-17,-27,-1,'#e8b18f',9);line(16,-17,27,-3,'#e8b18f',9);
+ // shirt
+ rounded(-20,-22,40,38,13,'#83b9a2');
+ // neck/head
+ rounded(-5,-29,10,13,4,'#e8b18f');
+ ellipse(0,-45,22,24,'#f1c6a5');
+ // hair cap
+ g.fillStyle='#6a4d4a';g.beginPath();g.moveTo(-22,-47);g.quadraticCurveTo(-21,-73,2,-69);g.quadraticCurveTo(24,-68,22,-43);g.quadraticCurveTo(10,-55,1,-54);g.quadraticCurveTo(-9,-48,-22,-47);g.fill();
+ // fringe
+ g.fillStyle='#6a4d4a';g.beginPath();g.moveTo(-20,-51);g.quadraticCurveTo(-8,-63,0,-52);g.quadraticCurveTo(9,-62,17,-51);g.lineTo(8,-45);g.lineTo(-20,-44);g.fill();
+ ellipse(-8,-43,2.2,3,'#51434a');ellipse(8,-43,2.2,3,'#51434a');
+ g.strokeStyle='#bd7777';g.lineWidth=2;g.beginPath();g.arc(0,-36,5,.15,Math.PI-.15);g.stroke();
+ ellipse(-17,-36,4,2.5,'#f3a5a0');ellipse(17,-36,4,2.5,'#f3a5a0');
+ // shirt detail
+ ellipse(0,-7,3,3,'#fff0d2');
+ g.restore();
+}
+function drawTank(x,y){rounded(x-38,y-48,76,56,13,'#75c8dc');rounded(x-33,y-43,66,45,9,'#b9f0ed');g.save();g.beginPath();g.roundRect(x-33,y-43,66,45,9);g.clip();ellipse(x,y-1,37,7,'#65b7d1');ellipse(x-10,y-21,9,5,'#ff9d78');g.beginPath();g.moveTo(x-18,y-21);g.lineTo(x-27,y-28);g.lineTo(x-27,y-14);g.fillStyle='#ff9d78';g.fill();ellipse(x+14,y-29,7,4,'#ffd16f');g.restore();rounded(x-42,y+7,84,7,4,'#e4b77d');}
+function drawItem(o){
+ const{x,y,type}=o;ellipse(x,y+16,30,7,'#537f5630');
+ if(type==='tank')drawTank(x,y);
+ if(type==='plant'){rounded(x-14,y-13,28,28,6,'#d99579');line(x,y-13,x,y-40,'#579b6b',4);ellipse(x-10,y-30,13,7,'#83c98c');ellipse(x+11,y-39,13,7,'#70b981');}
+ if(type==='bed'){rounded(x-39,y-15,78,28,9,'#d6a27c');rounded(x-34,y-26,34,17,8,'#fff1dd');rounded(x+3,y-26,31,17,8,'#ffb3c1');rounded(x-40,y+7,8,13,3,'#a87960');rounded(x+32,y+7,8,13,3,'#a87960');}
+ if(type==='ball'){ellipse(x,y-8,18,18,'#f5a66f');line(x-12,y-16,x+12,y,'#fff1d9',3);line(x-12,y,x+12,y-16,'#fff1d9',3);}
+ if(type==='flower'){flower(x,y-16,10);flower(x-17,y-3,7);flower(x+17,y-2,7);}
+}
+function background(){
+ let sky=g.createLinearGradient(0,0,0,370);sky.addColorStop(0,'#9eddf2');sky.addColorStop(1,'#e4f7ec');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ cloud(120,105,.9);cloud(410,75,.7);cloud(720,130,1);
+ // sun
+ ellipse(790,78,31,31,'#ffdf91');ellipse(790,78,24,24,'#ffe9ae');
+ // rolling hills
+ g.fillStyle='#b8dfaa';g.beginPath();g.moveTo(0,300);g.quadraticCurveTo(160,215,330,302);g.quadraticCurveTo(520,210,700,294);g.quadraticCurveTo(820,245,900,285);g.lineTo(900,570);g.lineTo(0,570);g.fill();
+ g.fillStyle='#8dca89';g.beginPath();g.moveTo(0,350);g.quadraticCurveTo(200,290,390,355);g.quadraticCurveTo(650,290,900,350);g.lineTo(900,570);g.lineTo(0,570);g.fill();
+ // ground texture
+ for(let i=0;i<80;i++){let x=(i*113+31)%900,y=370+(i*67)%190;line(x,y,x+3,y-5,'#6eae7440',2)}
+ // path
+ g.fillStyle='#e8d5ae';g.beginPath();g.moveTo(350,570);g.quadraticCurveTo(440,480,510,395);g.quadraticCurveTo(570,345,650,360);g.lineTo(680,390);g.quadraticCurveTo(560,385,540,430);g.quadraticCurveTo(480,500,430,570);g.fill();
+ // fence
+ for(let x=25;x<880;x+=45){rounded(x,337,7,47,3,'#f3e3c7');}rounded(20,344,860,7,3,'#f3e3c7');rounded(20,369,860,7,3,'#f3e3c7');
+ // fence caps
+ for(let x=25;x<880;x+=45){g.fillStyle='#fff1d7';g.beginPath();g.arc(x+3,337,5,Math.PI,0);g.fill()}
+ flower(72,440,8);flower(825,470,9);flower(755,325,7);flower(175,520,7);
+}
+function draw(){
+ background();
+ items.forEach(drawItem);
+ // autonomous human
+ drawHuman(human.x,human.y,human.phase);
+ // subtle name tag
+ rounded(human.x-34,human.y-104,68,22,11,'#fffdf0e8');g.fillStyle='#5a5668';g.font='800 12px Nunito';g.textAlign='center';g.fillText('seu humano',human.x,human.y-89);
+ if(placing){g.fillStyle='#4b485b';g.font='900 15px Nunito';g.textAlign='center';g.fillText('Toque no jardim para colocar '+({tank:'o aquário',plant:'a planta',bed:'a caminha',ball:'a bola',flower:'as flores'}[placing]),450,35)}
+}
+function setStat(k,v){needs[k]=clamp(v,0,100);$(k).style.width=needs[k]+'%';$(k+'N').textContent=Math.round(needs[k])+'%';updateMood()}
+function updateMood(){let avg=(needs.hunger+needs.love+needs.friend+needs.fun)/4;$('face').textContent=avg>70?'😊':avg>42?'🙂':'🥺';$('moodTitle').textContent=avg>70?'Está contente!':avg>42?'Está tranquilo.':'Precisa de atenção';$('moodText').textContent=avg>70?'Um dia gostoso para explorar.':avg>42?'Um pouquinho de cuidado faz bem.':'Que tal cuidar de alguma necessidade?'}
+function say(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900)}
+function pickTarget(){let choice=items.filter(o=>Math.hypot(o.x-human.x,o.y-human.y)<330);if(choice.length&&Math.random()<.72){let o=choice[Math.floor(Math.random()*choice.length)];human.tx=o.x;human.ty=o.y-4}else{human.tx=90+Math.random()*720;human.ty=390+Math.random()*115}}
+function frame(now){let dt=Math.min((now-last)/1000,.05);last=now;seconds+=dt;human.phase+=dt;
+ if(seconds>0&&Math.floor(seconds/65)+1>day){day=Math.floor(seconds/65)+1;$('day').textContent=day}
+ $('clock').textContent=(Math.floor(seconds/18)%3===0?'MANHÃ':Math.floor(seconds/18)%3===1?'TARDE':'NOITE');
+ if(Math.floor(seconds*2)!==Math.floor((seconds-dt)*2)){setStat('hunger',needs.hunger-.16);setStat('love',needs.love-.025);setStat('friend',needs.friend-.018);setStat('fun',needs.fun-.05)}
+ if(human.wait>0)human.wait-=dt;else{let dx=human.tx-human.x,dy=human.ty-human.y,d=Math.hypot(dx,dy);if(d<4){human.wait=1.5+Math.random()*3;pickTarget()}else{human.x+=dx/d*Math.min(d,31*dt);human.y+=dy/d*Math.min(d,31*dt)}}
+ draw();requestAnimationFrame(frame)}
+c.addEventListener('pointerdown',e=>{if(!placing)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<350||y>550){say('Escolha um lugar no gramado 🌱');return}items.push({type:placing,x:clamp(x,48,850),y:clamp(y,385,535)});say('Prontinho! O jardim está ficando mais bonito.');placing=null;document.querySelectorAll('[data-item]').forEach(b=>b.classList.remove('active'))});
+document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{placing=b.dataset.item;document.querySelectorAll('[data-item]').forEach(x=>x.classList.toggle('active',x===b));say('Agora toque em um espaço livre do jardim.')});
+$('cancel').onclick=()=>{placing=null;document.querySelectorAll('[data-item]').forEach(b=>b.classList.remove('active'));say('Construção cancelada.')};
+$('feed').onclick=()=>{setStat('hunger',needs.hunger+26);setStat('love',needs.love+2);say('Ele adorou o lanchinho! 🍓')};
+$('cuddle').onclick=()=>{setStat('love',needs.love+17);setStat('friend',needs.friend+7);say('Um carinho deixa o dia melhor 💗')};
+$('play').onclick=()=>{setStat('fun',needs.fun+22);setStat('friend',needs.friend+9);say('Hora de brincar! 🪁')};
+$('talk').onclick=()=>{setStat('friend',needs.friend+15);setStat('love',needs.love+5);say('Vocês tiveram uma boa conversa 💬')};
+updateMood();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
